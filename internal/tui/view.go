@@ -1,0 +1,385 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/charmbracelet/lipgloss"
+
+	"kb/internal/rules"
+	"kb/internal/store"
+)
+
+func (m *Model) View() string {
+	if m.quitting {
+		return ""
+	}
+	st := NewStyles(Mocha)
+
+	switch m.mode {
+	case viewHelp:
+		return m.renderOverlay(st, "HELP", helpText())
+	case viewCompleted:
+		return m.renderOverlay(st, "COMPLETED", m.overlay)
+	case viewWeekly:
+		return m.renderOverlay(st, "WEEKLY REVIEW", m.overlay)
+	}
+
+	var b strings.Builder
+	b.WriteString(m.renderBoard(st))
+	b.WriteString("\n")
+	b.WriteString(m.renderDetail(st))
+	b.WriteString("\n")
+	b.WriteString(m.renderMessageOrPrompt(st))
+	b.WriteString("\n")
+	b.WriteString(m.renderStatusLine(st))
+	return b.String()
+}
+
+// outerColWidth is the full width (borders included) given to each
+// column box.
+func outerColWidth(n, total int) int {
+	if n <= 0 {
+		n = 1
+	}
+	w := total / n
+	if w < 20 {
+		w = 20
+	}
+	return w
+}
+
+func (m *Model) renderBoard(st Styles) string {
+	cols := m.visibleCols()
+	width := m.width
+	if width <= 0 {
+		width = 100
+	}
+	outer := outerColWidth(len(cols), width)
+	// Border (1) + padding (1) on each side = 4 columns of overhead.
+	inner := outer - 4
+	if inner < 12 {
+		inner = 12
+	}
+
+	var boxes []string
+	for _, name := range cols {
+		boxes = append(boxes, m.columnBox(st, name, inner))
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, boxes...)
+}
+
+// padLine right-pads (or truncates) s to exactly `width` visible
+// columns, measuring width with lipgloss so embedded ANSI color codes
+// don't throw off the count. Lines are pre-padded like this, rather than
+// relying on lipgloss's own Width()/wordwrap machinery on multi-line
+// blocks, because nesting several Width() calls (per-line, then again
+// on the whole box body) produced inconsistent wrapping between
+// columns.
+func padLine(s string, width int) string {
+	w := lipgloss.Width(s)
+	if w >= width {
+		return s
+	}
+	return s + strings.Repeat(" ", width-w)
+}
+
+func (m *Model) columnBox(st Styles, name string, inner int) string {
+	focused := name == m.selCol
+
+	borderColor := Mocha.Surface
+	if focused {
+		borderColor = Mocha.Accent
+	}
+
+	box := lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder()).
+		BorderForeground(borderColor).
+		Padding(0, 1)
+
+	var lines []string
+	lines = append(lines, padLine(m.columnHeaderLine(st, name, inner), inner))
+	lines = append(lines, st.Dim.Render(strings.Repeat("─", inner)))
+
+	cards := m.sortedCards(name)
+	for _, c := range cards {
+		for _, line := range m.renderCardRow(st, c, name, inner) {
+			lines = append(lines, padLine(line, inner))
+		}
+	}
+	if len(cards) == 0 {
+		lines = append(lines, padLine(st.Dim.Render("(empty)"), inner))
+	}
+
+	return box.Render(strings.Join(lines, "\n"))
+}
+
+func (m *Model) columnHeaderLine(st Styles, name string, inner int) string {
+	count := len(m.sortedCards(name))
+	label := fmt.Sprintf("%s %d", strings.ToUpper(name), count)
+	style := st.ColHeader
+	if name == store.ColActive && m.cfg.Features.ActiveCap > 0 {
+		label = fmt.Sprintf("%s %d/%d", strings.ToUpper(name), count, m.cfg.Features.ActiveCap)
+		if count >= m.cfg.Features.ActiveCap {
+			style = st.ColHeaderHot
+		}
+	}
+	if name == store.ColSomeday {
+		style = st.Dim
+	}
+	return style.Render(label)
+}
+
+func (m *Model) renderCardRow(st Styles, c *store.Card, colName string, w int) []string {
+	dot := " "
+	if m.running != nil && m.running.ID == c.ID {
+		dot = st.OK.Render("●")
+	}
+	pLabel := ""
+	switch c.P {
+	case 1:
+		pLabel = st.P1.Render("p1") + " "
+	case 2:
+		pLabel = st.P2.Render("p2") + " "
+	case 3:
+		pLabel = st.P3.Render("p3") + " "
+	}
+	title := truncateDisplay(c.Title, w-6)
+	line := fmt.Sprintf("%s %s%s", dot, pLabel, title)
+
+	dimmed := colName == store.ColSomeday
+	if dimmed {
+		line = st.Dim.Render(line)
+	}
+	if c.ID == m.selID {
+		line = st.Selected.Render(padLine(line, w))
+	}
+	lines := []string{line}
+
+	if m.cfg.Features.Appetite && (colName == store.ColNext || colName == store.ColActive) {
+		if !c.HasAppetite {
+			lines = append(lines, st.Dim.Render("  no appetite"))
+		} else {
+			spent := c.SpentMin
+			bar := burnBarCells(spent, c.AppetiteMin)
+			text := fmt.Sprintf("  %s %s/%s", bar, rules.FormatHoursOneDecimal(spent), rules.FormatHoursOneDecimal(c.AppetiteMin))
+			if spent >= c.AppetiteMin {
+				lines = append(lines, st.Warning.Render(text))
+			} else {
+				lines = append(lines, st.Dim.Render(text))
+			}
+		}
+	}
+	return lines
+}
+
+func burnBarCells(spent, appetite int) string {
+	const cells = 6
+	filled := 0
+	if appetite > 0 {
+		filled = int(float64(spent) / float64(appetite) * cells)
+	}
+	if filled > cells {
+		filled = cells
+	}
+	var b strings.Builder
+	for i := 0; i < cells; i++ {
+		if i < filled {
+			b.WriteString("▰")
+		} else {
+			b.WriteString("▱")
+		}
+	}
+	return b.String()
+}
+
+func truncateDisplay(s string, n int) string {
+	if n < 1 {
+		n = 1
+	}
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-1]) + "…"
+}
+
+func (m *Model) renderDetail(st Styles) string {
+	c := m.selectedCard()
+	if c == nil {
+		return st.Dim.Render("(no card selected)")
+	}
+	var b strings.Builder
+	b.WriteString(st.Bold.Render(c.Title))
+	b.WriteString("\n")
+
+	meta := c.Type
+	if c.P != 0 {
+		meta += fmt.Sprintf(" · p%d", c.P)
+	}
+	if c.Due != "" {
+		meta += " · due " + c.Due[5:]
+	}
+	if m.cfg.Features.Appetite && c.HasAppetite {
+		if c.HasOriginal && c.OriginalMin != c.AppetiteMin {
+			meta += fmt.Sprintf(" · %s of %s (was %s)",
+				rules.FormatHoursOneDecimal(c.SpentMin), rules.FormatHoursOneDecimal(c.AppetiteMin), rules.FormatHoursOneDecimal(c.OriginalMin))
+		} else {
+			meta += fmt.Sprintf(" · %s of %s", rules.FormatHoursOneDecimal(c.SpentMin), rules.FormatHoursOneDecimal(c.AppetiteMin))
+		}
+	} else {
+		meta += fmt.Sprintf(" · %s spent", rules.FormatHoursOneDecimal(c.SpentMin))
+	}
+	b.WriteString(st.Dim.Render(meta))
+	b.WriteString("\n")
+
+	if c.Description != "" {
+		firstLine := strings.SplitN(c.Description, "\n", 2)[0]
+		b.WriteString(firstLine)
+		b.WriteString("\n")
+	}
+
+	if m.cfg.Features.NextUp && len(c.Next) > 0 {
+		shown := c.Next
+		extra := 0
+		if len(shown) > 3 {
+			shown = shown[:3]
+			extra = len(c.Next) - 3
+		}
+		for i, item := range shown {
+			if i == 2 && extra > 0 {
+				b.WriteString(fmt.Sprintf("  › %s (+%d more)\n", item, extra))
+			} else {
+				b.WriteString(fmt.Sprintf("  › %s\n", item))
+			}
+		}
+	}
+
+	b.WriteString(st.Dim.Render(hintForColumn(m.cardColumn(c))))
+	return b.String()
+}
+
+func hintForColumn(col string) string {
+	switch col {
+	case store.ColInbox:
+		return "l next/active · p park · x drop · a capture"
+	case store.ColNext:
+		return "h/l move · d done · p park · s session (in Active)"
+	case store.ColActive:
+		return "s start/stop · h/l move · d done · p park"
+	case store.ColReview:
+		return "c continue · d done · p park · x drop"
+	case store.ColSomeday:
+		return "h triage to Inbox · p already parked · d done"
+	}
+	return ""
+}
+
+func (m *Model) renderMessageOrPrompt(st Styles) string {
+	if m.prompt != promptNone {
+		label := ""
+		switch m.prompt {
+		case promptCapture:
+			label = "idea: "
+		case promptAppetiteHours:
+			label = "hours for this card> "
+		case promptContinueHours:
+			label = "continue with how many more hours> "
+		}
+		return st.Info.Render(label + m.promptInput)
+	}
+	if m.message == "" {
+		return ""
+	}
+	switch m.messageKind {
+	case msgOK:
+		return st.OK.Render(m.message)
+	case msgWarn:
+		return st.Warning.Render(m.message)
+	case msgInfo:
+		return st.Info.Render(m.message)
+	default:
+		return st.Dim.Render(m.message)
+	}
+}
+
+func (m *Model) renderStatusLine(st Styles) string {
+	left := "board.md · sorted by priority"
+	inboxCount := 0
+	if col := m.board.Column(store.ColInbox); col != nil {
+		inboxCount = len(col.Cards)
+	}
+	doneThisWeek := m.doneThisWeekCount()
+	right := fmt.Sprintf("inbox %d · done this week %d · ? help", inboxCount, doneThisWeek)
+	width := m.width
+	if width <= 0 {
+		width = 100
+	}
+	pad := width - len([]rune(left)) - len([]rune(right))
+	if pad < 1 {
+		pad = 1
+	}
+	return st.StatusBar.Render(left + strings.Repeat(" ", pad) + right)
+}
+
+func (m *Model) doneThisWeekCount() int {
+	cards, err := store.ReadCompletedLike(m.dataDir + "/done.md")
+	if err != nil {
+		return 0
+	}
+	y, w := time.Now().ISOWeek()
+	n := 0
+	for _, c := range cards {
+		t, err := time.ParseInLocation("2006-01-02", c.CompletedDate, time.Local)
+		if err != nil {
+			continue
+		}
+		cy, cw := t.ISOWeek()
+		if cy == y && cw == w {
+			n++
+		}
+	}
+	return n
+}
+
+func (m *Model) renderOverlay(st Styles, title, body string) string {
+	lines := strings.Split(body, "\n")
+	height := m.height - 2
+	if height < 5 {
+		height = 20
+	}
+	start := m.overlayScroll
+	if start > len(lines) {
+		start = len(lines)
+	}
+	end := start + height
+	if end > len(lines) {
+		end = len(lines)
+	}
+	var b strings.Builder
+	b.WriteString(st.Bold.Render(title))
+	b.WriteString("\n\n")
+	b.WriteString(strings.Join(lines[start:end], "\n"))
+	b.WriteString("\n\n")
+	b.WriteString(st.Dim.Render("j/k scroll · esc/q close"))
+	return b.String()
+}
+
+func helpText() string {
+	return strings.TrimSpace(`
+h j k l, arrows   Move the cursor
+H  L              Move the card left/right
+1 2 3 0           Set priority / clear
+s                 Start or stop session on the selected Active card
+e, i, Enter       Edit the card in $EDITOR
+a                 Capture an idea
+d  p  x  c        Done, park, drop, continue (Review)
+w                 Weekly review view
+D                 Completed view
+f                 Open board.md in $EDITOR
+?                 Toggle this help
+q                 Close a view, else quit
+Esc               Close a view or cancel a prompt
+`)
+}

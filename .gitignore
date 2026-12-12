@@ -1,0 +1,16 @@
+# kb data files must never be committed (see build spec, Version control
+# and data handling). These names are only ever legitimate in testdata/.
+board.md
+done.md
+dropped.md
+sessions.log
+session.json
+*.kbedit
+config.toml
+
+# Local scratch area for manual runs against a throwaway data dir.
+.dev-data/
+
+# Build output.
+/kb
+/bin/
