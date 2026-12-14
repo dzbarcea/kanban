@@ -136,8 +136,7 @@ Columns, left to right:
 
 **Gates** (apply only when the related feature is on, see Optional features):
 
-- Entering Next from Inbox or Someday, with appetite on: if the card has no appetite, prompt for hours (default 2) and set it, then move.
-- Entering Active, with appetite on: refuse with a message if the card has no appetite.
+- Entering Next from Inbox or Someday, with appetite on: if the card has no appetite, prompt for hours and set it, then move. A blank or `0` answer sets `appetite:0` (no limit), so the card is not asked again.
 - Entering Active, with the cap on: refuse with a message if Active already holds the cap.
 
 **Running session.** Moving, parking, completing or dropping a card that has the running session stops the session first, without the next-up prompt.
@@ -158,7 +157,7 @@ The running session is shown in the tmux bar, not in the app. See tmux integrati
 
 ### Card row
 
-`● p1 title`. The dot (green) shows only on the card with the running session. The priority label is red for p1, yellow for p2, dim for p3. Titles truncate with an ellipsis. With appetite on, a second line shows a six-cell burn bar and hours: `▰▰▰▰▱▱ 4.5h/6h`, amber once spent reaches the appetite. Next and Active cards with no appetite show `no appetite`.
+`● p1 title`. The dot (green) shows only on the card with the running session. The priority label is red for p1, yellow for p2, dim for p3. Titles truncate with an ellipsis. With appetite on, a second line shows a six-cell burn bar and hours: `▰▰▰▰▱▱ 4.5h/6h`, amber once spent reaches the appetite. Next and Active cards with no limit show `4.5h · no limit`.
 
 ### Palette (Catppuccin Mocha)
 
@@ -241,7 +240,7 @@ Replace the grep pipeline in triage.sh. Benchmark against last week's logs.
 | `type` | Any single word. Suggested: `fix`, `experiment`, `learning`, `automation`, `idea`. |
 | `p` | `1`, `2`, `3`, or empty. |
 | `due` | `YYYY-MM-DD` or empty. |
-| `appetite` | Hours. Shown only when appetite is on. Empty clears it. |
+| `appetite` | Hours. Shown only when appetite is on. Empty or `0` means no limit. |
 | `spent` | Hours, `>= 0`. Always shown. |
 | after `---` | Description, free text, until a `--- next` line. |
 | after `--- next` | One next-up item per line, ` -  ` prefix optional. Shown only when next-up is on. |
@@ -299,7 +298,8 @@ When a session stops, open the next-up editor. When a session starts, show the l
 Appetite is the hours a card deserves, decided before starting, as in Shape Up: cut scope rather than extend time.
 
 - Show the burn bar and `spent/appetite` on cards, and the `of` figure in the detail pane.
-- Apply the gates under movement rules (hours prompt into Next, refusal into Active).
+- Apply the hours prompt into Next under movement rules.
+- An appetite that is unset or `0` means no limit: sessions still add to `spent`, and cards show `4.5h · no limit` instead of a burn bar. No alerts, no overrun to Review.
 - Drive the tmux alerts at `alerts.warn_at` (default 0.8) and `alerts.over_at` (default 1.0) of the appetite. Spent includes the running session's elapsed time.
 - `original` records the first appetite. It is written only when the appetite differs from it.
 

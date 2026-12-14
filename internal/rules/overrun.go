@@ -1,8 +1,9 @@
 package rules
 
-// IsOverrun reports whether a card in Active has used up its appetite.
+// IsOverrun reports whether a card in Active has used up its appetite. An
+// appetite of 0 means no limit, so it never overruns.
 func IsOverrun(appetiteOn bool, hasAppetite bool, spentMin, appetiteMin int) bool {
-	if !appetiteOn || !hasAppetite {
+	if !appetiteOn || !hasAppetite || appetiteMin <= 0 {
 		return false
 	}
 	return spentMin >= appetiteMin

@@ -87,7 +87,7 @@ labels, or prompts.
 | Feature | What it adds |
 | --- | --- |
 | `next_up` | A "next time" list per card, edited when you stop a session, shown in the detail pane. |
-| `appetite` | A time budget per card (Shape Up style): burn bars, an hours prompt when a card enters Next, a refusal if it has none when entering Active. |
+| `appetite` | A time budget per card (Shape Up style): burn bars and an hours prompt when a card enters Next. A blank or `0` appetite means no limit: sessions still add to `spent`, but there is no burn bar, alert or overrun. |
 | `active_cap` | Caps how many cards can be in Active at once. |
 | `overrun_review` | When a session stops and a card has used its full appetite, it moves to Review for a decision (`c`/`p`/`x`/`d`). Implies `appetite`. |
 | `weekly_review` | The `w` overlay: time by type this week, cards needing a decision, stale cards, inbox count, upcoming due dates. |

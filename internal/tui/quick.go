@@ -171,7 +171,7 @@ func (m *QuickModel) stop(s *session.State, now time.Time) error {
 	m.title = c.Title
 	m.spentMin = c.SpentMin
 	m.appetiteMin = c.AppetiteMin
-	m.hasAppetite = c.HasAppetite
+	m.hasAppetite = c.HasLimit()
 	m.next = append([]string{}, c.Next...)
 	return nil
 }
@@ -376,7 +376,7 @@ func (m *QuickModel) viewPick() string {
 			p = st.P3.Render("p3") + " "
 		}
 		meta := rules.FormatHoursOneDecimal(c.SpentMin)
-		if m.cfg.Features.Appetite && c.HasAppetite {
+		if m.cfg.Features.Appetite && c.HasLimit() {
 			meta = fmt.Sprintf("%s %s/%s", burnBarCells(c.SpentMin, c.AppetiteMin),
 				rules.FormatHoursOneDecimal(c.SpentMin), rules.FormatHoursOneDecimal(c.AppetiteMin))
 		}

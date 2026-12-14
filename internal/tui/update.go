@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strconv"
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -197,9 +198,11 @@ func (m *Model) submitPrompt() (tea.Model, tea.Cmd) {
 		m.captureIdea(input)
 
 	case promptAppetiteHours:
-		hours := 2.0
+		// Blank or 0 means no limit: stored as appetite:0 so the card is
+		// not asked again, while sessions still add to spent.
+		hours := 0.0
 		if input != "" {
-			if v, err := strconv.ParseFloat(input, 64); err == nil {
+			if v, err := strconv.ParseFloat(strings.TrimSpace(input), 64); err == nil && v > 0 {
 				hours = v
 			}
 		}

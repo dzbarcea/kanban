@@ -130,7 +130,7 @@ func (m *Model) tryMoveTo(c *store.Card, from, dest string) {
 		return
 	}
 	if dest == store.ColActive {
-		ok, msg := rules.CanEnterActive(m.cfg.Features.Appetite, c.HasAppetite, m.cfg.Features.ActiveCap, m.activeCount())
+		ok, msg := rules.CanEnterActive(m.cfg.Features.ActiveCap, m.activeCount())
 		if !ok {
 			m.setMessage(msgWarn, msg)
 			return

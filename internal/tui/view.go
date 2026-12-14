@@ -158,8 +158,8 @@ func (m *Model) renderCardRow(st Styles, c *store.Card, colName string, w int) [
 	lines := []string{line}
 
 	if m.cfg.Features.Appetite && (colName == store.ColNext || colName == store.ColActive) {
-		if !c.HasAppetite {
-			lines = append(lines, st.Dim.Render("  no appetite"))
+		if !c.HasLimit() {
+			lines = append(lines, st.Dim.Render(fmt.Sprintf("  %s · no limit", rules.FormatHoursOneDecimal(c.SpentMin))))
 		} else {
 			spent := c.SpentMin
 			bar := burnBarCells(spent, c.AppetiteMin)
@@ -221,7 +221,7 @@ func (m *Model) renderDetail(st Styles) string {
 	if c.Due != "" {
 		meta += " · due " + c.Due[5:]
 	}
-	if m.cfg.Features.Appetite && c.HasAppetite {
+	if m.cfg.Features.Appetite && c.HasLimit() {
 		if c.HasOriginal && c.OriginalMin != c.AppetiteMin {
 			meta += fmt.Sprintf(" · %s of %s (was %s)",
 				rules.FormatHoursOneDecimal(c.SpentMin), rules.FormatHoursOneDecimal(c.AppetiteMin), rules.FormatHoursOneDecimal(c.OriginalMin))
@@ -230,6 +230,9 @@ func (m *Model) renderDetail(st Styles) string {
 		}
 	} else {
 		meta += fmt.Sprintf(" · %s spent", rules.FormatHoursOneDecimal(c.SpentMin))
+		if m.cfg.Features.Appetite {
+			meta += " · no limit"
+		}
 	}
 	b.WriteString(st.Dim.Render(meta))
 	b.WriteString("\n")
@@ -283,7 +286,7 @@ func (m *Model) renderMessageOrPrompt(st Styles) string {
 		case promptCapture:
 			label = "idea: "
 		case promptAppetiteHours:
-			label = "hours for this card> "
+			label = "hours for this card (blank = no limit)> "
 		case promptContinueHours:
 			label = "continue with how many more hours> "
 		}

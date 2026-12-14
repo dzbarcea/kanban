@@ -29,15 +29,15 @@ func TestSomedayMovement(t *testing.T) {
 }
 
 func TestCanEnterActiveGates(t *testing.T) {
-	ok, _ := CanEnterActive(true, false, 0, 0)
-	if ok {
-		t.Fatal("appetite on, no appetite set: should refuse")
+	ok, _ := CanEnterActive(0, 0)
+	if !ok {
+		t.Fatal("no cap: should allow (no appetite means no limit)")
 	}
-	ok, _ = CanEnterActive(false, false, 3, 3)
+	ok, _ = CanEnterActive(3, 3)
 	if ok {
 		t.Fatal("cap full: should refuse")
 	}
-	ok, _ = CanEnterActive(false, false, 3, 2)
+	ok, _ = CanEnterActive(3, 2)
 	if !ok {
 		t.Fatal("cap not full: should allow")
 	}
@@ -55,5 +55,17 @@ func TestCanDropAndDone(t *testing.T) {
 	}
 	if !CanMarkDone("Next") {
 		t.Fatal("done should be allowed from Next")
+	}
+}
+
+func TestNoLimitNeverOverruns(t *testing.T) {
+	if IsOverrun(true, true, 600, 0) {
+		t.Fatal("appetite 0 means no limit: should never overrun")
+	}
+	if IsOverrun(true, false, 600, 0) {
+		t.Fatal("unset appetite: should never overrun")
+	}
+	if !IsOverrun(true, true, 120, 120) {
+		t.Fatal("spent == appetite: should overrun")
 	}
 }

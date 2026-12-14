@@ -97,8 +97,12 @@ func Weekly(dataDir string, cfg config.Config, now time.Time) (string, error) {
 	b.WriteString("NEEDS A DECISION\n")
 	if col := board.Column(store.ColReview); col != nil && len(col.Cards) > 0 {
 		for _, c := range col.Cards {
-			fmt.Fprintf(&b, "  %-40s %s of %s   [c p x]\n",
-				truncate(c.Title, 40), rules.FormatHoursOneDecimal(c.SpentMin), rules.FormatHoursOneDecimal(c.AppetiteMin))
+			budget := "no limit"
+			if c.HasLimit() {
+				budget = "of " + rules.FormatHoursOneDecimal(c.AppetiteMin)
+			}
+			fmt.Fprintf(&b, "  %-40s %s %s   [c p x]\n",
+				truncate(c.Title, 40), rules.FormatHoursOneDecimal(c.SpentMin), budget)
 		}
 	} else {
 		b.WriteString("  none\n")

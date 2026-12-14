@@ -61,13 +61,10 @@ func MoveLeft(current string, reviewVisible bool) MoveResult {
 	return MoveResult{Dest: order[i-1], OK: true}
 }
 
-// CanEnterActive reports whether a card may enter Active, given whether
-// the appetite feature is on and whether the card has an appetite set,
-// and the Active cap (0 = no cap) and current Active count.
-func CanEnterActive(appetiteOn, hasAppetite bool, cap, activeCount int) (ok bool, message string) {
-	if appetiteOn && !hasAppetite {
-		return false, "Set an appetite before starting this."
-	}
+// CanEnterActive reports whether a card may enter Active, given the Active
+// cap (0 = no cap) and current Active count. A card with no appetite may
+// enter: it simply has no time limit.
+func CanEnterActive(cap, activeCount int) (ok bool, message string) {
 	if cap > 0 && activeCount >= cap {
 		return false, "Active is full. Park or finish something first."
 	}
@@ -75,7 +72,8 @@ func CanEnterActive(appetiteOn, hasAppetite bool, cap, activeCount int) (ok bool
 }
 
 // NeedsAppetitePrompt reports whether entering Next requires prompting for
-// an appetite value first (appetite feature on, card has none yet).
+// an appetite value first (appetite feature on, card has none yet). A card
+// whose appetite was answered with 0 (no limit) is not asked again.
 func NeedsAppetitePrompt(appetiteOn, hasAppetite bool) bool {
 	return appetiteOn && !hasAppetite
 }

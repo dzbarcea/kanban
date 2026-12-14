@@ -14,7 +14,7 @@ type Card struct {
 	Added string // YYYY-MM-DD
 
 	SpentMin    int
-	AppetiteMin int // 0 = unset
+	AppetiteMin int // 0 = no limit (see HasLimit)
 	HasAppetite bool
 	OriginalMin int // 0 = unset
 	HasOriginal bool
@@ -31,6 +31,11 @@ type Card struct {
 	rawLines []string
 	dirty    bool
 }
+
+// HasLimit reports whether the card has a time budget. An appetite that is
+// unset or 0 means no limit: time is still tracked, but there is no burn
+// bar, alert or overrun.
+func (c *Card) HasLimit() bool { return c.HasAppetite && c.AppetiteMin > 0 }
 
 // MarkDirty flags the card to be regenerated (not byte-reproduced) on the
 // next write.

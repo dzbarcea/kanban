@@ -80,3 +80,40 @@ func TestQuickSessionStartThenStop(t *testing.T) {
 		t.Fatalf("next-up not saved: %v", c.Next)
 	}
 }
+
+func TestQuickSessionNoLimitTracksTimeWithoutOverrun(t *testing.T) {
+	dir := t.TempDir()
+	cfg := config.Config{Profile: "test", DataDir: dir}
+	cfg.Features.Appetite = true
+	cfg.Features.OverrunReview = true
+	t.Setenv("KB_STATE_DIR", t.TempDir())
+	board := `## Inbox
+## Next
+## Active
+- [ ] open ended id:ccccc added:2026-12-01 type:learning spent:5h appetite:0
+## Review
+## Someday
+`
+	if err := os.WriteFile(dir+"/board.md", []byte(board), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := session.Save(cfg.StateDir(), &session.State{ID: "ccccc", Start: time.Now().Add(-90 * time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+
+	m, err := NewQuick(cfg, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.stage != quickReview || m.spentMin != 390 || m.movedReview {
+		t.Fatalf("bad review: stage %d spent %d moved %v", m.stage, m.spentMin, m.movedReview)
+	}
+	b, _ := store.ReadBoard(dir)
+	c, col := b.FindCard("ccccc")
+	if c.SpentMin != 390 || col.Name != store.ColActive {
+		t.Fatalf("want 390m spent and still Active, got %d in %s", c.SpentMin, col.Name)
+	}
+	if v := m.View(); !strings.Contains(v, "6.5h") || strings.Contains(v, "over") {
+		t.Fatalf("review view should show plain total:\n%s", v)
+	}
+}

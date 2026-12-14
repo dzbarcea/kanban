@@ -154,7 +154,7 @@ func (m *Model) applyCardEdit(c *store.Card, f editor.CardFields) {
 					oldStr = rules.FormatDurationCompact(c.AppetiteMin)
 				}
 				store.LogAdjust(m.dataDir, c.ID, "appetite", oldStr, rules.FormatDurationCompact(newMin), now)
-				if c.SpentMin == 0 || !c.HasOriginal {
+				if newMin > 0 && (c.SpentMin == 0 || !c.HasOriginal) {
 					c.OriginalMin = newMin
 					c.HasOriginal = true
 				}

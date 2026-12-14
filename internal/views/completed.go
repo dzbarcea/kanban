@@ -157,9 +157,9 @@ func Completed(dataDir string, cfg config.Config) (string, error) {
 		}
 		est := ""
 		if cfg.Features.Appetite {
-			if c.HasOriginal && c.HasAppetite && c.OriginalMin != c.AppetiteMin {
+			if c.HasOriginal && c.HasLimit() && c.OriginalMin != c.AppetiteMin {
 				est = fmt.Sprintf("  est %s -> %s", rules.FormatHoursOneDecimal(c.OriginalMin), rules.FormatHoursOneDecimal(c.AppetiteMin))
-			} else if c.HasAppetite {
+			} else if c.HasLimit() {
 				est = fmt.Sprintf("  est %s", rules.FormatHoursOneDecimal(c.AppetiteMin))
 			}
 		}
