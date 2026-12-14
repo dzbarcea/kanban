@@ -78,7 +78,7 @@ stale_hours    = 4
 stale_days     = 14
 
 [types]                    # the card types pickers offer
-list    = ["idea", "feature", "fix", "chore", "automation", "experiment", "learning", "enabler"]
+list    = ["idea", "feature", "fix", "chore", "automation", "experiment", "learning", "enabler", "doc"]
 default = "idea"           # preselected on capture; must be in the list
 show_icons = true          # Nerd Font icons per type; false if your font lacks them
 
@@ -88,8 +88,9 @@ show_icons = true          # Nerd Font icons per type; false if your font lacks 
 
 Leave out `[types]` to get the list above. The baseline types have icons
 (idea , feature , fix , chore , automation , experiment ,
-learning , enabler ); a type with no icon shows a blank so titles line up. Cards whose type isn't in the
-list keep it; only new choices are checked.
+learning , enabler , doc ); a type with no icon shows a blank so
+titles line up. Cards whose type isn't in the list keep it; only new
+choices are checked.
 
 Run `kb config path` to see where `kb` is looking for this file.
 

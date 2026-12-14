@@ -56,6 +56,7 @@ var DefaultIcons = map[string]string{
 	"experiment": "\uf0c3", // flask
 	"learning":   "\uf19d", // graduation cap
 	"enabler":    "\uf09c", // unlock
+	"doc":        "\uf040", // pencil
 }
 
 // IconsOn reports whether type icons are shown.
@@ -74,7 +75,7 @@ func (t Types) Icon(name string) string {
 }
 
 // DefaultTypes is the baseline list used when config.toml has no [types].
-var DefaultTypes = []string{"idea", "feature", "fix", "chore", "automation", "experiment", "learning", "enabler"}
+var DefaultTypes = []string{"idea", "feature", "fix", "chore", "automation", "experiment", "learning", "enabler", "doc"}
 
 // Has reports whether t is one of the configured types.
 func (t Types) Has(name string) bool {
