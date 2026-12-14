@@ -164,14 +164,16 @@ func (m *Model) parkCard() {
 		return
 	}
 	from := m.cardColumn(c)
+	if from == store.ColSomeday {
+		m.setMessage(msgDim, "Already parked.")
+		return
+	}
 	m.silentStopIfRunning(c)
 	idx := m.indexInColumn(from, c.ID)
 	m.board.MoveCard(c.ID, store.ColSomeday)
 	m.writeBoard()
+	// Stay in the column the card left, as after done or drop.
 	m.selectAfterRemoval(from, idx)
-	// selectAfterRemoval picked a card in `from`; but the moved card now
-	// lives in Someday, so point the cursor at it explicitly instead.
-	m.selectCard(c, store.ColSomeday)
 }
 
 func (m *Model) markDone() {

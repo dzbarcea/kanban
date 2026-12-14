@@ -141,7 +141,7 @@ Columns, left to right:
 
 **Running session.** Moving, parking, completing or dropping a card that has the running session stops the session first, without the next-up prompt.
 
-**Selection.** The cursor follows a moved card. After done or drop, select the next card in the same column, else the previous one, else the nearest non-empty column.
+**Selection.** The cursor follows a card moved with `H`/`L`. After done, drop or park, stay in the same column: select the next card, else the previous one, else the nearest non-empty column, trying the left side first. `p` on a card already in Someday does nothing.
 
 ## TUI layout, look and key bindings
 

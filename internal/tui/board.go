@@ -88,16 +88,22 @@ func (m *Model) selectAfterRemoval(colName string, removedIndex int) {
 		m.selectCard(sorted[idx], colName)
 		return
 	}
-	// Nearest non-empty column, starting from this column's position.
+	// Nearest non-empty column, starting from this column's position and
+	// trying the left side first.
 	cols := m.visibleCols()
-	pos := 0
-	for i, n := range cols {
-		if n == colName {
-			pos = i
-			break
+	pos, hidden := colPosition(cols, colName)
+	if hidden {
+		// The column vanished (Review emptied); pos is where it was, now
+		// occupied by its right neighbour. Look left first, then from pos.
+		pos--
+		if pos >= 0 {
+			if s := m.sortedCards(cols[pos]); len(s) > 0 {
+				m.selectCard(s[0], cols[pos])
+				return
+			}
 		}
 	}
-	for d := 1; d < len(cols); d++ {
+	for d := 1; d < len(cols)+1; d++ {
 		if pos-d >= 0 {
 			name := cols[pos-d]
 			if s := m.sortedCards(name); len(s) > 0 {
@@ -115,6 +121,29 @@ func (m *Model) selectAfterRemoval(colName string, removedIndex int) {
 	}
 	m.selID = ""
 	m.selCol = colName
+}
+
+// colPosition returns colName's index in the visible columns. If colName
+// is not visible, it returns the index it would occupy and hidden=true.
+func colPosition(visible []string, colName string) (pos int, hidden bool) {
+	all := []string{store.ColInbox, store.ColNext, store.ColActive, store.ColReview, store.ColSomeday}
+	for _, n := range all {
+		if n == colName {
+			break
+		}
+		for _, v := range visible {
+			if v == n {
+				pos++
+				break
+			}
+		}
+	}
+	for _, v := range visible {
+		if v == colName {
+			return pos, false
+		}
+	}
+	return pos, true
 }
 
 func (m *Model) writeBoard() {

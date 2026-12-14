@@ -82,3 +82,48 @@ func TestPromptAcceptsSpaces(t *testing.T) {
 		t.Fatalf("promptInput = %q, want %q", m.promptInput, "buy milk")
 	}
 }
+
+func TestParkKeepsCursorInColumn(t *testing.T) {
+	m := newTestModel(t)
+	b := &store.Card{ID: "bbbbb", Title: "second", Added: "2026-12-01", HasAppetite: true, AppetiteMin: 60}
+	n := &store.Card{ID: "nnnnn", Title: "in next", Added: "2026-12-01", HasAppetite: true, AppetiteMin: 60}
+	m.board.AddCard(store.ColActive, b)
+	m.board.AddCard(store.ColNext, n)
+	a, _ := m.board.FindCard("aaaaa")
+
+	// Parking one of two Active cards stays in Active.
+	m.selectCard(a, store.ColActive)
+	m.parkCard()
+	if m.cardColumn(a) != store.ColSomeday {
+		t.Fatalf("card not parked: in %s", m.cardColumn(a))
+	}
+	if m.selCol != store.ColActive || m.selID != "bbbbb" {
+		t.Fatalf("want cursor on bbbbb in Active, got %s in %s", m.selID, m.selCol)
+	}
+
+	// Parking the last Active card moves left to Next, not to Someday.
+	m.parkCard()
+	if m.selCol != store.ColNext || m.selID != "nnnnn" {
+		t.Fatalf("want cursor on nnnnn in Next, got %s in %s", m.selID, m.selCol)
+	}
+
+	// Parking from Someday does nothing.
+	m.selectCard(a, store.ColSomeday)
+	m.parkCard()
+	if m.cardColumn(a) != store.ColSomeday || m.selID != "aaaaa" {
+		t.Fatalf("park from Someday should be a no-op")
+	}
+}
+
+func TestParkLastReviewCardGoesLeft(t *testing.T) {
+	m := newTestModel(t) // overrun_review off: Review shows only when non-empty
+	r := &store.Card{ID: "rrrrr", Title: "review me", Added: "2026-12-01"}
+	s := &store.Card{ID: "sssss", Title: "parked", Added: "2026-12-01"}
+	m.board.AddCard(store.ColReview, r)
+	m.board.AddCard(store.ColSomeday, s)
+	m.selectCard(r, store.ColReview)
+	m.parkCard()
+	if m.selCol != store.ColActive || m.selID != "aaaaa" {
+		t.Fatalf("want cursor on aaaaa in Active, got %s in %s", m.selID, m.selCol)
+	}
+}
