@@ -5,17 +5,24 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"kb/internal/config"
 )
 
 // typePicker chooses a card type from the configured list: arrows, h/l
 // or tab to move, a digit to pick directly, Enter to confirm.
 type typePicker struct {
 	types []string
+	icons []string // parallel to types; "" for none
 	idx   int
 }
 
-func newTypePicker(types []string, current string) typePicker {
+func newTypePicker(cfg config.Types, current string) typePicker {
+	types := cfg.List
 	p := typePicker{types: types}
+	for _, t := range types {
+		p.icons = append(p.icons, cfg.Icon(t))
+	}
 	for i, t := range types {
 		if t == current {
 			p.idx = i
@@ -64,6 +71,9 @@ func (p typePicker) render(st Styles, width int) string {
 	items := make([]string, len(p.types))
 	for i, t := range p.types {
 		label := t
+		if p.icons[i] != "" {
+			label = p.icons[i] + " " + t
+		}
 		if i < 9 {
 			label = fmt.Sprintf("%d %s", i+1, t)
 		}

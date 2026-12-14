@@ -191,7 +191,7 @@ func (m *Model) handlePromptKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *Model) beginTypePick(cardID, current string) {
 	m.prompt = promptType
 	m.typeCardID = cardID
-	m.typePick = newTypePicker(m.cfg.CardTypes().List, current)
+	m.typePick = newTypePicker(m.cfg.CardTypes(), current)
 }
 
 func (m *Model) handleTypeKey(key string) {

@@ -33,7 +33,7 @@ type CaptureModel struct {
 
 func NewCapture(cfg config.Config) *CaptureModel {
 	t := cfg.CardTypes()
-	return &CaptureModel{cfg: cfg, st: NewStyles(Mocha), pick: newTypePicker(t.List, t.Default)}
+	return &CaptureModel{cfg: cfg, st: NewStyles(Mocha), pick: newTypePicker(t, t.Default)}
 }
 
 // RunCapture runs the capture popup until it saves or is cancelled.

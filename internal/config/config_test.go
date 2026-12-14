@@ -16,3 +16,19 @@ func TestTypesNormalize(t *testing.T) {
 		t.Fatalf("baseline not applied: %+v", empty)
 	}
 }
+
+func TestTypeIcons(t *testing.T) {
+	ty := Config{}.CardTypes()
+	if ty.Icon("fix") != "" || ty.Icon("unknown") != "" {
+		t.Fatalf("default icons wrong: %q %q", ty.Icon("fix"), ty.Icon("unknown"))
+	}
+	off := false
+	c := Config{Types: Types{ShowIcons: &off}}
+	if c.CardTypes().Icon("fix") != "" {
+		t.Fatal("show_icons = false should hide icons")
+	}
+	c = Config{Types: Types{Icons: map[string]string{"Fix": "F", "idea": ""}}}
+	if c.CardTypes().Icon("fix") != "F" || c.CardTypes().Icon("idea") != "" {
+		t.Fatal("icon overrides not applied")
+	}
+}

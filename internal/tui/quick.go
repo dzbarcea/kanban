@@ -376,8 +376,9 @@ func (m *QuickModel) viewPick() string {
 			meta = fmt.Sprintf("%s %s/%s", burnBarCells(c.SpentMin, c.AppetiteMin),
 				rules.FormatHoursOneDecimal(c.SpentMin), rules.FormatHoursOneDecimal(c.AppetiteMin))
 		}
-		titleW := w - 4 - lipgloss.Width(meta) - 2
-		line := r.text(" ") + p + r.text(truncateDisplay(c.Title, titleW))
+		icon := typeIcon(st, r, m.cfg.CardTypes(), c.Type)
+		titleW := w - 4 - lipgloss.Width(meta) - 2 - lipgloss.Width(icon)
+		line := r.text(" ") + p + icon + r.text(truncateDisplay(c.Title, titleW))
 		line = r.pad(line, w-lipgloss.Width(meta)-1) + r.seg(st.Dim, meta) + r.text(" ")
 		if i == m.cursor {
 			line = r.pad(line, w)

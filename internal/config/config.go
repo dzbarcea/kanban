@@ -40,6 +40,37 @@ type Review struct {
 type Types struct {
 	List    []string `toml:"list"`
 	Default string   `toml:"default"`
+	// ShowIcons turns the type icons on or off (default on). Icons
+	// overrides or adds per-type icons; "" hides one type's icon.
+	ShowIcons *bool             `toml:"show_icons"`
+	Icons     map[string]string `toml:"icons"`
+}
+
+// DefaultIcons are Nerd Font (Font Awesome) glyphs for the baseline types.
+var DefaultIcons = map[string]string{
+	"idea":       "\uf0eb", // lightbulb
+	"feature":    "\uf135", // rocket
+	"fix":        "\uf188", // bug
+	"chore":      "\uf0ad", // wrench
+	"automation": "\uf085", // cogs
+	"experiment": "\uf0c3", // flask
+	"learning":   "\uf19d", // graduation cap
+	"enabler":    "\uf09c", // unlock
+}
+
+// IconsOn reports whether type icons are shown.
+func (t Types) IconsOn() bool { return t.ShowIcons == nil || *t.ShowIcons }
+
+// Icon returns the icon for a type, or "" if icons are off or the type
+// has none.
+func (t Types) Icon(name string) string {
+	if !t.IconsOn() {
+		return ""
+	}
+	if v, ok := t.Icons[name]; ok {
+		return v
+	}
+	return DefaultIcons[name]
 }
 
 // DefaultTypes is the baseline list used when config.toml has no [types].
@@ -73,6 +104,13 @@ func (t *Types) normalize() string {
 		out = append([]string{}, DefaultTypes...)
 	}
 	t.List = out
+	if len(t.Icons) > 0 {
+		icons := make(map[string]string, len(t.Icons))
+		for k, v := range t.Icons {
+			icons[strings.ToLower(strings.TrimSpace(k))] = strings.TrimSpace(v)
+		}
+		t.Icons = icons
+	}
 	t.Default = strings.ToLower(strings.TrimSpace(t.Default))
 	if t.Default == "" {
 		t.Default = out[0]

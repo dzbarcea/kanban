@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"kb/internal/config"
 	"kb/internal/rules"
 	"kb/internal/store"
 )
@@ -136,6 +137,7 @@ func (m *Model) columnHeaderLine(st Styles, name string, inner int) string {
 // that would cut off a background wrapped around the whole line.
 type rowPainter struct {
 	selected bool
+	dimmed   bool
 	bg       lipgloss.TerminalColor
 	base     lipgloss.Style
 }
@@ -148,7 +150,7 @@ func newRowPainter(st Styles, selected, dimmed bool) rowPainter {
 	if dimmed {
 		base = base.Foreground(st.Dim.GetForeground())
 	}
-	return rowPainter{selected: selected, bg: st.Selected.GetBackground(), base: base}
+	return rowPainter{selected: selected, dimmed: dimmed, bg: st.Selected.GetBackground(), base: base}
 }
 
 // seg renders text in style s, on the row background when selected.
@@ -168,6 +170,23 @@ func (r rowPainter) pad(line string, width int) string {
 		return line + r.text(strings.Repeat(" ", n))
 	}
 	return line
+}
+
+// typeIcon is the type's icon plus a space, in the accent colour, or ""
+// when icons are off. A type with no icon gets blanks when icons are on,
+// so titles stay aligned.
+func typeIcon(st Styles, r rowPainter, types config.Types, typ string) string {
+	if !types.IconsOn() {
+		return ""
+	}
+	icon := types.Icon(typ)
+	if icon == "" {
+		return r.text("  ")
+	}
+	if r.dimmed {
+		return r.text(icon + " ")
+	}
+	return r.seg(st.Info, icon) + r.text(" ")
 }
 
 // priorityLabel is "p1 " etc. in the priority colour, or "" when unset.
@@ -190,8 +209,9 @@ func (m *Model) renderCardRow(st Styles, c *store.Card, colName string, w int) [
 	if m.running != nil && m.running.ID == c.ID {
 		dot = r.seg(st.OK, "●")
 	}
-	title := truncateDisplay(c.Title, w-6)
-	line := dot + r.text(" ") + priorityLabel(st, r, c.P) + r.text(title)
+	icon := typeIcon(st, r, m.cfg.CardTypes(), c.Type)
+	title := truncateDisplay(c.Title, w-6-lipgloss.Width(icon))
+	line := dot + r.text(" ") + priorityLabel(st, r, c.P) + icon + r.text(title)
 	if selected {
 		line = r.pad(line, w)
 	}
@@ -255,6 +275,9 @@ func (m *Model) renderDetail(st Styles) string {
 	b.WriteString("\n")
 
 	meta := c.Type
+	if icon := m.cfg.CardTypes().Icon(c.Type); icon != "" {
+		meta = icon + " " + meta
+	}
 	if c.P != 0 {
 		meta += fmt.Sprintf(" · p%d", c.P)
 	}
