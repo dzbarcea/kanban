@@ -43,8 +43,9 @@ func FormatStatus(in StatusInput) string {
 	showBar := in.AppetiteOn && in.HasAppetite && in.AppetiteMin > 0
 	if showBar {
 		bar := burnBar(in.SpentPlusNow, in.AppetiteMin)
-		body = fmt.Sprintf("%s  %s %s/%s", body, bar,
-			hoursOneDecimal(in.SpentPlusNow), hoursOneDecimal(in.AppetiteMin))
+		body = fmt.Sprintf("%s  %s %s/%s %s", body, bar,
+			hoursOneDecimal(in.SpentPlusNow), hoursOneDecimal(in.AppetiteMin),
+			remaining(in.SpentPlusNow, in.AppetiteMin))
 		ratio = float64(in.SpentPlusNow) / float64(in.AppetiteMin)
 	}
 
@@ -74,6 +75,16 @@ func formatHMM(minutes int) string {
 	h := minutes / 60
 	m := minutes % 60
 	return fmt.Sprintf("%d:%02d", h, m)
+}
+
+// remaining renders the time left on the appetite ("1:12 left"), or how
+// far past it the card has gone ("0:18 over").
+func remaining(spent, appetite int) string {
+	left := appetite - spent
+	if left < 0 {
+		return formatHMM(-left) + " over"
+	}
+	return formatHMM(left) + " left"
 }
 
 func hoursOneDecimal(minutes int) string {
