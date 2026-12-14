@@ -134,7 +134,7 @@ func (m *Model) selectDefault() {
 // Run starts the Bubble Tea program.
 func Run(cfg config.Config) error {
 	m := New(cfg)
-	p := tea.NewProgram(m)
+	p := tea.NewProgram(m, tea.WithAltScreen())
 	_, err := p.Run()
 	return err
 }
