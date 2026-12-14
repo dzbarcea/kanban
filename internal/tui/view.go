@@ -131,29 +131,69 @@ func (m *Model) columnHeaderLine(st Styles, name string, inner int) string {
 	return style.Render(label)
 }
 
-func (m *Model) renderCardRow(st Styles, c *store.Card, colName string, w int) []string {
-	dot := " "
-	if m.running != nil && m.running.ID == c.ID {
-		dot = st.OK.Render("●")
+// rowPainter styles the pieces of one row. Each piece is rendered on its
+// own with the row's background, because a styled piece ends with a reset
+// that would cut off a background wrapped around the whole line.
+type rowPainter struct {
+	selected bool
+	bg       lipgloss.TerminalColor
+	base     lipgloss.Style
+}
+
+func newRowPainter(st Styles, selected, dimmed bool) rowPainter {
+	base := lipgloss.NewStyle()
+	if selected {
+		base = st.Selected
 	}
-	pLabel := ""
-	switch c.P {
+	if dimmed {
+		base = base.Foreground(st.Dim.GetForeground())
+	}
+	return rowPainter{selected: selected, bg: st.Selected.GetBackground(), base: base}
+}
+
+// seg renders text in style s, on the row background when selected.
+func (r rowPainter) seg(s lipgloss.Style, text string) string {
+	if r.selected {
+		s = s.Background(r.bg)
+	}
+	return s.Render(text)
+}
+
+// text renders text in the row's base style.
+func (r rowPainter) text(text string) string { return r.base.Render(text) }
+
+// pad fills line out to width with the row background.
+func (r rowPainter) pad(line string, width int) string {
+	if n := width - lipgloss.Width(line); n > 0 {
+		return line + r.text(strings.Repeat(" ", n))
+	}
+	return line
+}
+
+// priorityLabel is "p1 " etc. in the priority colour, or "" when unset.
+func priorityLabel(st Styles, r rowPainter, p int) string {
+	switch p {
 	case 1:
-		pLabel = st.P1.Render("p1") + " "
+		return r.seg(st.P1, "p1") + r.text(" ")
 	case 2:
-		pLabel = st.P2.Render("p2") + " "
+		return r.seg(st.P2, "p2") + r.text(" ")
 	case 3:
-		pLabel = st.P3.Render("p3") + " "
+		return r.seg(st.P3, "p3") + r.text(" ")
+	}
+	return ""
+}
+
+func (m *Model) renderCardRow(st Styles, c *store.Card, colName string, w int) []string {
+	selected := c.ID == m.selID
+	r := newRowPainter(st, selected, colName == store.ColSomeday)
+	dot := r.text(" ")
+	if m.running != nil && m.running.ID == c.ID {
+		dot = r.seg(st.OK, "●")
 	}
 	title := truncateDisplay(c.Title, w-6)
-	line := fmt.Sprintf("%s %s%s", dot, pLabel, title)
-
-	dimmed := colName == store.ColSomeday
-	if dimmed {
-		line = st.Dim.Render(line)
-	}
-	if c.ID == m.selID {
-		line = st.Selected.Render(padLine(line, w))
+	line := dot + r.text(" ") + priorityLabel(st, r, c.P) + r.text(title)
+	if selected {
+		line = r.pad(line, w)
 	}
 	lines := []string{line}
 

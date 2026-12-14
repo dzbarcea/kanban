@@ -366,14 +366,10 @@ func (m *QuickModel) viewPick() string {
 	b.WriteString(st.Bold.Render("START A SESSION"))
 	b.WriteString("\n\n")
 	for i, c := range m.cards {
-		p := "   "
-		switch c.P {
-		case 1:
-			p = st.P1.Render("p1") + " "
-		case 2:
-			p = st.P2.Render("p2") + " "
-		case 3:
-			p = st.P3.Render("p3") + " "
+		r := newRowPainter(st, i == m.cursor, false)
+		p := priorityLabel(st, r, c.P)
+		if p == "" {
+			p = r.text("   ")
 		}
 		meta := rules.FormatHoursOneDecimal(c.SpentMin)
 		if m.cfg.Features.Appetite && c.HasLimit() {
@@ -381,10 +377,10 @@ func (m *QuickModel) viewPick() string {
 				rules.FormatHoursOneDecimal(c.SpentMin), rules.FormatHoursOneDecimal(c.AppetiteMin))
 		}
 		titleW := w - 4 - lipgloss.Width(meta) - 2
-		line := fmt.Sprintf(" %s%s", p, truncateDisplay(c.Title, titleW))
-		line = padLine(line, w-lipgloss.Width(meta)-1) + st.Dim.Render(meta) + " "
+		line := r.text(" ") + p + r.text(truncateDisplay(c.Title, titleW))
+		line = r.pad(line, w-lipgloss.Width(meta)-1) + r.seg(st.Dim, meta) + r.text(" ")
 		if i == m.cursor {
-			line = st.Selected.Render(padLine(line, w))
+			line = r.pad(line, w)
 		}
 		b.WriteString(line)
 		b.WriteString("\n")
