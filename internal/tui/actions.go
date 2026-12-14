@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"kb/internal/rules"
 	"kb/internal/session"
 	"kb/internal/store"
@@ -208,10 +210,10 @@ func (m *Model) dropCard() {
 	m.selectAfterRemoval(from, idx)
 }
 
-func (m *Model) toggleSession() {
+func (m *Model) toggleSession() tea.Cmd {
 	c := m.selectedCard()
 	if c == nil {
-		return
+		return nil
 	}
 	now := time.Now()
 	if m.running != nil {
@@ -222,18 +224,17 @@ func (m *Model) toggleSession() {
 				title = other.Title
 			}
 			m.setMessage(msgWarn, fmt.Sprintf("A session is running on %s. Stop it first.", title))
-			return
+			return nil
 		}
-		m.stopSessionWithFollowups(c, now)
-		return
+		return m.stopSessionWithFollowups(c, now)
 	}
 	if m.cardColumn(c) != store.ColActive {
 		m.setMessage(msgWarn, "Sessions run on cards in Active. Send this one there first.")
-		return
+		return nil
 	}
 	if err := session.Start(m.dataDir, m.stateDir, c.ID, now); err != nil {
 		m.setMessage(msgWarn, "Could not start session: "+err.Error())
-		return
+		return nil
 	}
 	s, _ := session.Load(m.stateDir)
 	m.running = s
@@ -241,6 +242,7 @@ func (m *Model) toggleSession() {
 	if m.cfg.Features.NextUp && len(c.Next) > 0 {
 		m.setMessage(msgInfo, "Picking up: "+pickingUpText(c.Next))
 	}
+	return nil
 }
 
 func pickingUpText(items []string) string {
@@ -267,11 +269,11 @@ func pickingUpText(items []string) string {
 // stopSessionWithFollowups stops the running session, then (per the
 // Sessions section) the next-up editor if that feature is on, then the
 // overrun check if that feature is on.
-func (m *Model) stopSessionWithFollowups(c *store.Card, now time.Time) {
+func (m *Model) stopSessionWithFollowups(c *store.Card, now time.Time) tea.Cmd {
 	res, err := session.Stop(m.dataDir, m.stateDir, m.running, now)
 	if err != nil {
 		m.setMessage(msgWarn, "Could not stop session: "+err.Error())
-		return
+		return nil
 	}
 	c.SpentMin += res.Minutes
 	c.MarkDirty()
@@ -280,10 +282,12 @@ func (m *Model) stopSessionWithFollowups(c *store.Card, now time.Time) {
 	tmuxint.RefreshClient()
 
 	if m.cfg.Features.NextUp {
-		m.beginNextUpEdit(c)
-		return
+		// The returned command launches the editor; dropping it means the
+		// prompt never appears.
+		return m.beginNextUpEdit(c)
 	}
 	m.afterNextUp(c)
+	return nil
 }
 
 // afterNextUp runs the overrun check once the next-up editor (if any)
