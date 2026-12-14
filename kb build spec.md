@@ -132,7 +132,8 @@ Columns, left to right:
 | `d` | Mark done from Next, Active, Review or Someday: remove from `board.md`, append to `done.md`. Not allowed from Inbox. |
 | `x` | Drop from Inbox, Review or Someday: remove from `board.md`, append to `dropped.md`. From Next or Active show "park it or finish it" and do nothing. |
 | `c` | In Review only. See the overrun feature. |
-| `a` | Capture a new idea: one-line prompt, appended to the end of Inbox with type `idea`, then selected. |
+| `a` | Capture a new idea: one-line title prompt, then a one-line type picker over `[types] list` with `[types] default` preselected (arrows or `h`/`l` to move, a digit to pick directly, Enter to confirm, Esc back to the title). Appended to the end of Inbox, then selected. |
+| `t` | Change the selected card's type with the same picker. |
 
 **Gates** (apply only when the related feature is on, see Optional features):
 
@@ -237,7 +238,7 @@ Replace the grep pipeline in triage.sh. Benchmark against last week's logs.
 | Field | Rule |
 | --- | --- |
 | `title` | Required. |
-| `type` | Any single word. Suggested: `fix`, `experiment`, `learning`, `automation`, `idea`. |
+| `type` | One of `[types] list`, shown in a `# type is one of: …` comment under the field. The card's existing type is always accepted, so off-list types survive an edit. |
 | `p` | `1`, `2`, `3`, or empty. |
 | `due` | `YYYY-MM-DD` or empty. |
 | `appetite` | Hours. Shown only when appetite is on. Empty or `0` means no limit. |
@@ -353,7 +354,7 @@ The binary is `kb`. Global flag: `--profile <name>` (also `KB_PROFILE`).
 | Command | Behavior |
 | --- | --- |
 | `kb` | Open the TUI. |
-| `kb add <text...>` | Append an idea to Inbox (type `idea`, new `id` and `added`), print nothing, exit 0. Works while the TUI is open: take the file lock, append, release. |
+| `kb add [--type T] <text...>` | Append an idea to Inbox (type `[types] default` or `--type`, which must be in the list; new `id` and `added`), print nothing, exit 0. Works while the TUI is open: take the file lock, append, release. |
 | `kb capture` | Read one line from the terminal with a short prompt (` idea:  `), then do the same as `kb add`. Empty input adds nothing. Used by the tmux popup binding. |
 | `kb status` | Print one line for the tmux status bar and exit. Never starts the TUI. See tmux integration. |
 | `kb completed` | Print the completed view as plain text. |

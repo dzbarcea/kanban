@@ -37,6 +37,7 @@ const (
 	promptAppetiteHours
 	promptContinueHours
 	promptStopAt
+	promptType
 )
 
 type editKind int
@@ -79,6 +80,12 @@ type Model struct {
 
 	prompt      promptKind
 	promptInput string
+
+	// Type picker (promptType): typeCardID is the card being retyped, or
+	// "" when choosing the type for a capture titled captureTitle.
+	typePick     typePicker
+	typeCardID   string
+	captureTitle string
 
 	pending *pendingEdit
 

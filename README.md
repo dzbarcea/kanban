@@ -76,7 +76,14 @@ stale_hours    = 4
 
 [review]
 stale_days     = 14
+
+[types]                    # the card types pickers offer
+list    = ["idea", "feature", "fix", "chore", "automation", "experiment", "learning", "enabler"]
+default = "idea"           # preselected on capture; must be in the list
 ```
+
+Leave out `[types]` to get the list above. Cards whose type isn't in the
+list keep it; only new choices are checked.
 
 Run `kb config path` to see where `kb` is looking for this file.
 
@@ -106,7 +113,10 @@ Columns, left to right: **Inbox** → **Next** → **Active** → *Review*
 - `s` — start/stop a session on the selected card (only works in
   Active)
 - `e`, `i`, `Enter` — edit the card in `$EDITOR`
-- `a` — capture a new idea into Inbox
+- `a` — capture a new idea into Inbox: type the title, Enter, then pick
+  a type (`←`/`→` or `h`/`l`, a number key to pick directly, Enter to
+  confirm, Esc to go back to the title)
+- `t` — change the selected card's type with the same picker
 - `d` — mark done (not from Inbox)
 - `p` — park in Someday (from anywhere)
 - `x` — drop (Inbox/Review/Someday only; refused from Next/Active —
@@ -131,8 +141,8 @@ continue.
 | Command | Does |
 | --- | --- |
 | `kb` | Open the TUI |
-| `kb add <text...>` | Append an idea to Inbox and exit — safe to run while the TUI is open |
-| `kb capture` | Prompt for one line, then same as `add` (used by the tmux popup) |
+| `kb add [--type T] <text...>` | Append an idea to Inbox and exit — safe to run while the TUI is open. `--type`/`-t` must be in `[types] list`; default is `[types] default` |
+| `kb capture` | Two-line popup: type a title, Enter, pick a type (used by the tmux popup) |
 | `kb session` | Quick start/stop popup (used by `Alt+s`): with no session running, pick an Active card to start one; with one running, stop it and show a short review where you can edit the "left off" (next-up) list |
 | `kb status` | Print one tmux-formatted status line and exit (fast, never fails loudly) |
 | `kb completed` | Print the completed view as plain text |

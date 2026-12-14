@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/BurntSushi/toml"
 )
@@ -34,6 +35,60 @@ type Review struct {
 	StaleDays int `toml:"stale_days"`
 }
 
+// Types is the standard list of card types. Pickers offer exactly this
+// list; Default is what capture preselects.
+type Types struct {
+	List    []string `toml:"list"`
+	Default string   `toml:"default"`
+}
+
+// DefaultTypes is the baseline list used when config.toml has no [types].
+var DefaultTypes = []string{"idea", "feature", "fix", "chore", "automation", "experiment", "learning", "enabler"}
+
+// Has reports whether t is one of the configured types.
+func (t Types) Has(name string) bool {
+	for _, n := range t.List {
+		if n == name {
+			return true
+		}
+	}
+	return false
+}
+
+// normalize lowercases, trims and dedupes the list, falls back to the
+// baseline when empty, and keeps Default inside the list. It returns a
+// warning when the configured default had to be replaced.
+func (t *Types) normalize() string {
+	seen := map[string]bool{}
+	var out []string
+	for _, n := range t.List {
+		n = strings.ToLower(strings.TrimSpace(n))
+		if n == "" || strings.ContainsAny(n, " \t") || seen[n] {
+			continue
+		}
+		seen[n] = true
+		out = append(out, n)
+	}
+	if len(out) == 0 {
+		out = append([]string{}, DefaultTypes...)
+	}
+	t.List = out
+	t.Default = strings.ToLower(strings.TrimSpace(t.Default))
+	if t.Default == "" {
+		t.Default = out[0]
+		if t.Has("idea") {
+			t.Default = "idea"
+		}
+		return ""
+	}
+	if !t.Has(t.Default) {
+		warn := fmt.Sprintf("[types] default %q is not in the list; using %q", t.Default, out[0])
+		t.Default = out[0]
+		return warn
+	}
+	return ""
+}
+
 type Config struct {
 	Profile  string `toml:"profile"`
 	DataDir  string `toml:"data_dir"`
@@ -43,6 +98,7 @@ type Config struct {
 	Alerts   Alerts
 	Sessions Sessions
 	Review   Review
+	Types    Types
 
 	// Path is where this config was loaded from (or would be written).
 	Path string `toml:"-"`
@@ -51,6 +107,9 @@ type Config struct {
 	// off in the file, so Load turned appetite on implicitly. kb doctor
 	// warns once in this case.
 	ImpliedAppetite bool `toml:"-"`
+
+	// TypesWarning is set when [types] needed fixing up; kb doctor shows it.
+	TypesWarning string `toml:"-"`
 }
 
 func defaults() Config {
@@ -110,6 +169,8 @@ func Load(profileOverride string) (Config, error) {
 	}
 	cfg.DataDir = expandHome(cfg.DataDir)
 
+	cfg.TypesWarning = cfg.Types.normalize()
+
 	// overrun_review implies appetite.
 	if cfg.Features.OverrunReview && !cfg.Features.Appetite {
 		cfg.Features.Appetite = true
@@ -148,4 +209,12 @@ func (c Config) EffectiveDataDir() string {
 		return d
 	}
 	return c.DataDir
+}
+
+// CardTypes returns the normalized type list and default, falling back to
+// the baseline for a Config that did not come from Load.
+func (c Config) CardTypes() Types {
+	t := c.Types
+	t.normalize()
+	return t
 }

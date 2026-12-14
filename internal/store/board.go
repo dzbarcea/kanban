@@ -130,3 +130,20 @@ func (b *Board) Serialize() string {
 	}
 	return s
 }
+
+// AddToInbox appends a new card to Inbox under the data-dir lock, so it
+// is safe while the TUI is open.
+func AddToInbox(dataDir, title, typ string) error {
+	lock, err := LockDataDir(dataDir)
+	if err != nil {
+		return err
+	}
+	defer lock.Unlock()
+
+	board, err := ReadBoard(dataDir)
+	if err != nil {
+		return err
+	}
+	board.AddCard(ColInbox, &Card{ID: NewID(), Title: title, Type: typ, Added: Today()})
+	return WriteBoard(dataDir, board)
+}

@@ -266,20 +266,40 @@ func (m *Model) renderDetail(st Styles) string {
 func hintForColumn(col string) string {
 	switch col {
 	case store.ColInbox:
-		return "l next/active · p park · x drop · a capture"
+		return "l next/active · p park · x drop · a capture · t type"
 	case store.ColNext:
-		return "h/l move · d done · p park · s session (in Active)"
+		return "h/l move · d done · p park · s session (in Active) · t type"
 	case store.ColActive:
-		return "s start/stop · h/l move · d done · p park"
+		return "s start/stop · h/l move · d done · p park · t type"
 	case store.ColReview:
-		return "c continue · d done · p park · x drop"
+		return "c continue · d done · p park · x drop · t type"
 	case store.ColSomeday:
-		return "h triage to Inbox · p already parked · d done"
+		return "h triage to Inbox · p already parked · d done · t type"
 	}
 	return ""
 }
 
 func (m *Model) renderMessageOrPrompt(st Styles) string {
+	if m.prompt == promptType {
+		label := "type: "
+		if m.typeCardID != "" {
+			if c, _ := m.board.FindCard(m.typeCardID); c != nil {
+				label = fmt.Sprintf("type for %q: ", truncateDisplay(c.Title, 30))
+			}
+		} else {
+			label = fmt.Sprintf("type for %q: ", truncateDisplay(m.captureTitle, 30))
+		}
+		hint := "  ←/→ choose · enter ok · esc back"
+		avail := m.width - lipgloss.Width(label)
+		if m.width <= 0 {
+			avail = 0
+		} else if avail-lipgloss.Width(hint) > 40 {
+			avail -= lipgloss.Width(hint)
+		} else {
+			hint = ""
+		}
+		return st.Info.Render(label) + m.typePick.render(st, avail) + st.Dim.Render(hint)
+	}
 	if m.prompt != promptNone {
 		label := ""
 		switch m.prompt {
@@ -378,7 +398,8 @@ H  L              Move the card left/right
 1 2 3 0           Set priority / clear
 s                 Start or stop session on the selected Active card
 e, i, Enter       Edit the card in $EDITOR
-a                 Capture an idea
+a                 Capture an idea (title, then pick a type)
+t                 Change the card's type from the list
 d  p  x  c        Done, park, drop, continue (Review)
 w                 Weekly review view
 D                 Completed view

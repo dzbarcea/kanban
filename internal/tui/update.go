@@ -87,6 +87,10 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "a":
 		m.prompt = promptCapture
 		m.promptInput = ""
+	case "t":
+		if c := m.selectedCard(); c != nil {
+			m.beginTypePick(c.ID, c.Type)
+		}
 
 	case "d":
 		m.markDone()
@@ -159,6 +163,10 @@ func (m *Model) handleOverlayKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handlePromptKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.prompt == promptType {
+		m.handleTypeKey(msg.String())
+		return m, nil
+	}
 	switch msg.String() {
 	case "esc":
 		m.cancelPrompt()
@@ -180,6 +188,39 @@ func (m *Model) handlePromptKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m *Model) beginTypePick(cardID, current string) {
+	m.prompt = promptType
+	m.typeCardID = cardID
+	m.typePick = newTypePicker(m.cfg.CardTypes().List, current)
+}
+
+func (m *Model) handleTypeKey(key string) {
+	done, cancel := m.typePick.handleKey(key)
+	switch {
+	case cancel:
+		m.prompt = promptNone
+		if m.typeCardID == "" {
+			// Back to the title, text kept, rather than losing it.
+			m.prompt = promptCapture
+			m.promptInput = m.captureTitle
+		}
+		m.captureTitle = ""
+		m.typeCardID = ""
+	case done:
+		m.prompt = promptNone
+		typ := m.typePick.value()
+		if m.typeCardID == "" {
+			m.captureIdea(m.captureTitle, typ)
+		} else if c, _ := m.board.FindCard(m.typeCardID); c != nil && c.Type != typ {
+			c.Type = typ
+			c.MarkDirty()
+			m.writeBoard()
+		}
+		m.captureTitle = ""
+		m.typeCardID = ""
+	}
+}
+
 func (m *Model) cancelPrompt() {
 	m.prompt = promptNone
 	m.promptInput = ""
@@ -195,7 +236,10 @@ func (m *Model) submitPrompt() (tea.Model, tea.Cmd) {
 
 	switch kind {
 	case promptCapture:
-		m.captureIdea(input)
+		if title := strings.TrimSpace(input); title != "" {
+			m.captureTitle = title
+			m.beginTypePick("", m.cfg.CardTypes().Default)
+		}
 
 	case promptAppetiteHours:
 		// Blank or 0 means no limit: stored as appetite:0 so the card is

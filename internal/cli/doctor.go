@@ -36,6 +36,10 @@ func cmdDoctor(cfg config.Config, args []string) int {
 		fmt.Println("board.md: ok")
 	}
 
+	if cfg.TypesWarning != "" {
+		fmt.Println("warning: " + cfg.TypesWarning)
+	}
+
 	if cfg.ImpliedAppetite {
 		fmt.Println("warning: overrun_review is on but appetite is off; treating appetite as on")
 	}

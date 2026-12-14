@@ -127,3 +127,82 @@ func TestParkLastReviewCardGoesLeft(t *testing.T) {
 		t.Fatalf("want cursor on aaaaa in Active, got %s in %s", m.selID, m.selCol)
 	}
 }
+
+func key(s string) tea.KeyMsg {
+	switch s {
+	case "enter":
+		return tea.KeyMsg{Type: tea.KeyEnter}
+	case "esc":
+		return tea.KeyMsg{Type: tea.KeyEsc}
+	case "right":
+		return tea.KeyMsg{Type: tea.KeyRight}
+	}
+	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)}
+}
+
+func TestCaptureThenPickType(t *testing.T) {
+	m := newTestModel(t)
+	m.handleKey(key("a"))
+	m.handleKey(key("buy milk"))
+	m.handleKey(key("enter"))
+	if m.prompt != promptType || m.typePick.value() != "idea" {
+		t.Fatalf("want type picker on default idea, got prompt %v %q", m.prompt, m.typePick.value())
+	}
+	m.handleKey(key("right")) // idea -> feature
+	m.handleKey(key("enter"))
+	c := m.selectedCard()
+	if c == nil || c.Title != "buy milk" || c.Type != "feature" || m.cardColumn(c) != store.ColInbox {
+		t.Fatalf("captured card wrong: %+v", c)
+	}
+}
+
+func TestCaptureTypeEscGoesBackToTitle(t *testing.T) {
+	m := newTestModel(t)
+	m.handleKey(key("a"))
+	m.handleKey(key("keep me"))
+	m.handleKey(key("enter"))
+	m.handleKey(key("esc"))
+	if m.prompt != promptCapture || m.promptInput != "keep me" {
+		t.Fatalf("esc should return to title prompt, got %v %q", m.prompt, m.promptInput)
+	}
+}
+
+func TestRetypeWithNumberKey(t *testing.T) {
+	m := newTestModel(t)
+	c := m.board.AllCards()[0]
+	m.selectCard(c, store.ColActive)
+	m.handleKey(key("t"))
+	m.handleKey(key("3")) // fix
+	if m.prompt != promptNone || c.Type != "fix" {
+		t.Fatalf("want type fix and prompt closed, got %q %v", c.Type, m.prompt)
+	}
+	// The number key in the picker must not set priority.
+	if c.P != 0 {
+		t.Fatalf("priority changed to %d", c.P)
+	}
+}
+
+func TestCapturePopup(t *testing.T) {
+	m := newTestModel(t)
+	cm := NewCapture(m.cfg)
+	for _, k := range []string{"tidy", " ", "desk", "enter", "4"} {
+		if k == " " {
+			cm.Update(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")})
+			continue
+		}
+		cm.Update(key(k))
+	}
+	if cm.err != nil {
+		t.Fatal(cm.err)
+	}
+	b, _ := store.ReadBoard(m.dataDir)
+	var found *store.Card
+	for _, c := range b.AllCards() {
+		if c.Title == "tidy desk" {
+			found = c
+		}
+	}
+	if found == nil || found.Type != "chore" {
+		t.Fatalf("popup capture wrong: %+v", found)
+	}
+}

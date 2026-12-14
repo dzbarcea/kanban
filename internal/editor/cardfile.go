@@ -26,6 +26,11 @@ type CardFields struct {
 type FormatOpts struct {
 	ShowAppetite bool
 	ShowNextUp   bool
+	// Types, when set, is the allowed list: it is shown as a comment under
+	// the type line and enforced on save. CurrentType (the card's type
+	// before editing) is always accepted, so off-list legacy types survive.
+	Types       []string
+	CurrentType string
 }
 
 var dateRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
@@ -50,6 +55,9 @@ func FormatCardFile(f CardFields, opts FormatOpts) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "title: %s\n", f.Title)
 	fmt.Fprintf(&b, "type: %s\n", f.Type)
+	if len(opts.Types) > 0 {
+		fmt.Fprintf(&b, "# type is one of: %s\n", strings.Join(opts.Types, " "))
+	}
 	fmt.Fprintf(&b, "p: %s\n", f.P)
 	fmt.Fprintf(&b, "due: %s\n", f.Due)
 	if opts.ShowAppetite {
@@ -90,6 +98,10 @@ func ParseCardFile(content string, opts FormatOpts) (CardFields, string) {
 			i++
 			break
 		}
+		if strings.HasPrefix(strings.TrimSpace(line), "#") {
+			i++
+			continue
+		}
 		key, val, ok := splitHeaderLine(line)
 		if !ok {
 			i++
@@ -99,7 +111,7 @@ func ParseCardFile(content string, opts FormatOpts) (CardFields, string) {
 		case "title":
 			f.Title = val
 		case "type":
-			f.Type = val
+			f.Type = strings.ToLower(val)
 		case "p":
 			f.P = val
 		case "due":
@@ -142,6 +154,9 @@ func ParseCardFile(content string, opts FormatOpts) (CardFields, string) {
 	if strings.TrimSpace(f.Title) == "" {
 		return f, "title is required"
 	}
+	if len(opts.Types) > 0 && f.Type != opts.CurrentType && !contains(opts.Types, f.Type) {
+		return f, "type must be one of: " + strings.Join(opts.Types, " ")
+	}
 	if f.P != "" && f.P != "1" && f.P != "2" && f.P != "3" {
 		return f, "p must be 1, 2, 3 or empty"
 	}
@@ -181,4 +196,13 @@ func WithError(content, message string) string {
 		lines = lines[1:]
 	}
 	return "# error: " + message + "\n" + strings.Join(lines, "\n")
+}
+
+func contains(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
 }

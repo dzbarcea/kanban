@@ -13,8 +13,16 @@ import (
 
 type execDoneMsg struct{ err error }
 
-func (m *Model) cardFormatOpts() editor.FormatOpts {
-	return editor.FormatOpts{ShowAppetite: m.cfg.Features.Appetite, ShowNextUp: m.cfg.Features.NextUp}
+func (m *Model) cardFormatOpts(c *store.Card) editor.FormatOpts {
+	o := editor.FormatOpts{
+		ShowAppetite: m.cfg.Features.Appetite,
+		ShowNextUp:   m.cfg.Features.NextUp,
+		Types:        m.cfg.CardTypes().List,
+	}
+	if c != nil {
+		o.CurrentType = c.Type
+	}
+	return o
 }
 
 func cardFieldsFromCard(c *store.Card) editor.CardFields {
@@ -39,7 +47,7 @@ func cardFieldsFromCard(c *store.Card) editor.CardFields {
 
 func (m *Model) beginCardEdit(c *store.Card) tea.Cmd {
 	path := editor.TempPath(c.ID)
-	content := editor.FormatCardFile(cardFieldsFromCard(c), m.cardFormatOpts())
+	content := editor.FormatCardFile(cardFieldsFromCard(c), m.cardFormatOpts(c))
 	if err := editor.WriteTemp(path, content); err != nil {
 		m.setMessage(msgWarn, "Could not open editor: "+err.Error())
 		return nil
@@ -99,7 +107,7 @@ func (m *Model) handleCardEditDone(p *pendingEdit, execErr error) tea.Cmd {
 		return nil
 	}
 
-	fields, errMsg := editor.ParseCardFile(content, m.cardFormatOpts())
+	fields, errMsg := editor.ParseCardFile(content, m.cardFormatOpts(c))
 	if errMsg != "" {
 		newContent := editor.WithError(content, errMsg)
 		editor.WriteTemp(p.path, newContent)

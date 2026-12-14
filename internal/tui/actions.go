@@ -333,14 +333,14 @@ func (m *Model) continueCard(hours float64) {
 	m.selectCard(c, store.ColActive)
 }
 
-func (m *Model) captureIdea(text string) {
+func (m *Model) captureIdea(text, typ string) {
 	if text == "" {
 		return
 	}
 	c := &store.Card{
 		ID:    store.NewID(),
 		Title: text,
-		Type:  "idea",
+		Type:  typ,
 		Added: store.Today(),
 	}
 	m.board.AddCard(store.ColInbox, c)

@@ -1,6 +1,9 @@
 package editor
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestFormatAndParseCardFileRoundTrip(t *testing.T) {
 	f := CardFields{
@@ -49,5 +52,22 @@ func TestNextUpParseStripsMarkers(t *testing.T) {
 	items := ParseNextUpFile(content)
 	if len(items) != 3 || items[0] != "one" || items[1] != "two" || items[2] != "three" {
 		t.Fatalf("items = %+v", items)
+	}
+}
+
+func TestCardFileTypeValidation(t *testing.T) {
+	opts := FormatOpts{Types: []string{"idea", "fix"}, CurrentType: "legacy"}
+	content := FormatCardFile(CardFields{Title: "x", Type: "legacy", Spent: "0"}, opts)
+	if !strings.Contains(content, "# type is one of: idea fix\n") {
+		t.Fatalf("types comment missing:\n%s", content)
+	}
+	if _, errMsg := ParseCardFile(content, opts); errMsg != "" {
+		t.Fatalf("unchanged legacy type should be kept: %s", errMsg)
+	}
+	if f, errMsg := ParseCardFile(strings.Replace(content, "type: legacy", "type: Fix", 1), opts); errMsg != "" || f.Type != "fix" {
+		t.Fatalf("listed type rejected: %q %q", errMsg, f.Type)
+	}
+	if _, errMsg := ParseCardFile(strings.Replace(content, "type: legacy", "type: bogus", 1), opts); !strings.Contains(errMsg, "type must be one of") {
+		t.Fatalf("want type error, got %q", errMsg)
 	}
 }
