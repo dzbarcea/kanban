@@ -76,7 +76,7 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.setPriority(0)
 
 	case "s":
-		m.toggleSession()
+		return m, m.toggleSession()
 
 	case "e", "i", "enter":
 		if c := m.selectedCard(); c != nil {
