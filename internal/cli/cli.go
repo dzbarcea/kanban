@@ -49,6 +49,8 @@ func Run(args []string) int {
 		return cmdAdd(cfg, cmdArgs)
 	case "capture":
 		return cmdCapture(cfg, cmdArgs)
+	case "session":
+		return cmdSession(cfg, cmdArgs)
 	case "status":
 		return cmdStatus(cfg, cmdArgs)
 	case "completed":

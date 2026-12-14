@@ -133,6 +133,7 @@ continue.
 | `kb` | Open the TUI |
 | `kb add <text...>` | Append an idea to Inbox and exit — safe to run while the TUI is open |
 | `kb capture` | Prompt for one line, then same as `add` (used by the tmux popup) |
+| `kb session` | Quick start/stop popup (used by `Alt+s`): with no session running, pick an Active card to start one; with one running, stop it and show a short review where you can edit the "left off" (next-up) list |
 | `kb status` | Print one tmux-formatted status line and exit (fast, never fails loudly) |
 | `kb completed` | Print the completed view as plain text |
 | `kb review` | Print the weekly review as plain text (if enabled) |
@@ -144,7 +145,7 @@ Exit codes: `0` success, `1` runtime error, `2` usage error.
 ## tmux integration
 
 Add to `~/.tmux.conf` (adjust if you use a non-default prefix table or
-your terminal already binds `Alt+k`/`Alt+a`):
+your terminal already binds `Alt+k`/`Alt+a`/`Alt+s`):
 
 ```tmux
 set -g status-position top
@@ -156,6 +157,8 @@ set -g status-right '#(kb status) %H:%M'
 bind -n M-k display-popup -E -w 90% -h 85% 'kb'
 # capture an idea from anywhere, one-line popup
 bind -n M-a display-popup -E -w 60 -h 4 -T ' idea ' 'kb capture'
+# start a session (picker) or stop the running one (review), from anywhere
+bind -n M-s display-popup -E -w 70 -h 18 -T ' session ' 'kb session'
 ```
 
 `kb status` runs every 5 seconds from the status bar and doubles as the
