@@ -170,8 +170,11 @@ func (m *Model) handlePromptKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
-	if msg.Type == tea.KeyRunes {
+	switch msg.Type {
+	case tea.KeyRunes:
 		m.promptInput += string(msg.Runes)
+	case tea.KeySpace:
+		m.promptInput += " "
 	}
 	return m, nil
 }

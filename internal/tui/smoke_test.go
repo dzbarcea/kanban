@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"kb/internal/config"
 	"kb/internal/store"
 )
@@ -63,5 +65,20 @@ func TestMoveGatesRefuseWithoutAppetite(t *testing.T) {
 	m.moveRight() // Inbox -> Next: should prompt for appetite
 	if m.prompt != promptAppetiteHours {
 		t.Fatalf("expected appetite prompt, got prompt=%v col=%s", m.prompt, m.cardColumn(c))
+	}
+}
+
+func TestPromptAcceptsSpaces(t *testing.T) {
+	m := newTestModel(t)
+	m.prompt = promptCapture
+	for _, k := range []tea.KeyMsg{
+		{Type: tea.KeyRunes, Runes: []rune("buy")},
+		{Type: tea.KeySpace, Runes: []rune(" ")},
+		{Type: tea.KeyRunes, Runes: []rune("milk")},
+	} {
+		m.handlePromptKey(k)
+	}
+	if m.promptInput != "buy milk" {
+		t.Fatalf("promptInput = %q, want %q", m.promptInput, "buy milk")
 	}
 }
