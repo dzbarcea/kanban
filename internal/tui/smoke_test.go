@@ -206,3 +206,17 @@ func TestCapturePopup(t *testing.T) {
 		t.Fatalf("popup capture wrong: %+v", found)
 	}
 }
+
+func TestPriorityKeys(t *testing.T) {
+	m := newTestModel(t)
+	c := m.board.AllCards()[0]
+	m.selectCard(c, store.ColActive)
+	m.handleKey(key("2"))
+	if c.P != 2 {
+		t.Fatalf("p = %d, want 2", c.P)
+	}
+	m.handleKey(key("0"))
+	if c.P != 0 {
+		t.Fatalf("p = %d, want 0 after clearing", c.P)
+	}
+}

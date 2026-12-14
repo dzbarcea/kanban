@@ -306,15 +306,15 @@ func (m *Model) renderDetail(st Styles) string {
 func hintForColumn(col string) string {
 	switch col {
 	case store.ColInbox:
-		return "l next/active · p park · x drop · a capture · t type"
+		return "l next/active · p park · x drop · a capture · t type · 1-3 priority (0 clears)"
 	case store.ColNext:
-		return "h/l move · d done · p park · s session (in Active) · t type"
+		return "h/l move · d done · p park · s session (in Active) · t type · 1-3 priority (0 clears)"
 	case store.ColActive:
-		return "s start/stop · h/l move · d done · p park · t type"
+		return "s start/stop · h/l move · d done · p park · t type · 1-3 priority (0 clears)"
 	case store.ColReview:
-		return "c continue · d done · p park · x drop · t type"
+		return "c continue · d done · p park · x drop · t type · 1-3 priority (0 clears)"
 	case store.ColSomeday:
-		return "h triage to Inbox · p already parked · d done · t type"
+		return "h triage to Inbox · p already parked · d done · t type · 1-3 priority (0 clears)"
 	}
 	return ""
 }
