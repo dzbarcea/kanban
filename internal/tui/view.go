@@ -290,7 +290,9 @@ func (m *Model) renderMessageOrPrompt(st Styles) string {
 		case promptContinueHours:
 			label = "continue with how many more hours> "
 		}
-		return st.Info.Render(label + m.promptInput)
+		// Typing always happens at the end, so draw a block cursor there.
+		cursor := st.Info.Reverse(true).Render(" ")
+		return st.Info.Render(label+m.promptInput) + cursor
 	}
 	if m.message == "" {
 		return ""
